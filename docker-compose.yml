@@ -1,10 +1,16 @@
-version: '3.8'
-
-volumes:
-  overpass-db:
-
-
 services:
+  # HTTP file server to serve local filesOverpass Turbo GUI - Web interface for Overpass API
+  overpass-turbo:
+    image: toshelp/overpass-turbo
+    container_name: overpass-turbo
+    ports:
+      - "8085:8080"
+    environment:
+      - OVERPASS_API_URL=http://overpass/api/
+    depends_on:
+      - overpass
+    restart: unless-stopped
+
   # HTTP file server to serve local files
   file-server:
     image: nginx:alpine
@@ -24,16 +30,18 @@ services:
     ports:
       - 12345:80
     volumes:
-      # use a docker managed volume
-      - overpass-db:/db
+      # use local directory with proper permissions
+      - ./overpass-db:/db
     environment:
       - OVERPASS_META=no
       - OVERPASS_MODE=init
       #- OVERPASS_PLANET_URL=http://download.geofabrik.de/europe/monaco-latest.osm.bz2
-      - OVERPASS_PLANET_URL=http://file-server/austria-latest.osm.pbf
+      - OVERPASS_PLANET_URL=http://file-server/austria-latest.osm.bz2
       #- OVERPASS_DIFF_URL=http://download.openstreetmap.fr/replication/europe/monaco/minute/
       - OVERPASS_UPDATE_SLEEP=3600
-      - OVERPASS_USE_AREAS=false
+      - OVERPASS_USE_AREAS=true
+      #- OVERPASS_PLANET_PREPROCESS=mv /db/planet.osm.bz2 /db/planet.osm.pbf && osmium cat -o /db/planet.osm.bz2 /db/planet.osm.pbf && rm /db/planet.osm.pbf
+      #- OVERPASS_PLANET_PREPROCESS=mv /db/planet.osm.bz2 /db/austria-latest.osm.pbf && osmium cat -o /db/planet.osm.bz2 /db/austria-latest.osm.pbf && rm /db/austria-latest.osm.pbf
     healthcheck:
       test: curl --noproxy '*' -qfg 'http://localhost/api/interpreter?data=[out:json];node(1);out;' | jq '.generator' |grep -q Overpass || exit 1
       start_period: 48h

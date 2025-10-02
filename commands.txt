@@ -1,1 +1,5 @@
 python -m http.server 8082 --bind 127.0.0.1 --directory /home/weinni2000/doodba19/odoo/custom/src/Overpass-API/local-data
+
+sudo apt-get update && sudo apt-get install -y osmium-tool
+cd /home/weinni2000/doodba19/odoo/custom/src/Overpass-API/local-data && osmium cat austria-latest.osm.pbf -o austria-latest.osm.bz2
+
